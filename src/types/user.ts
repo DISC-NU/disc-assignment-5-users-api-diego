@@ -21,6 +21,7 @@ export interface CreateUserBody {
   bio: string;
   major: string;
   graduationYear: number;
+  profilePicture: string;
 }
 
 export interface UpdateUserBody {

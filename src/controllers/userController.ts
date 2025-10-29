@@ -62,73 +62,117 @@ const deleteProfilePicture = async (imageURL: string) => {
 export const createUser: RequestHandler = async (req, res) => {
   try {
     console.log("Starting user creation....");
-    const { firstName, lastName, email, bio, major, graduationYear } =
-      req.body as CreateUserBody;
-    const imageFile = req.file as Express.Multer.File;
 
-    console.log("Request body:", req.body);
-    console.log("Image file received:", imageFile ? "Yes" : "No");
+    // What kind of data?
+    const contentType = req.headers["content-type"] || "";
+    const isMultipart = contentType.includes("multipart/form-data");
+    const isJSON = contentType.includes("application/json");
+    console.log("Detected type:", isMultipart ? "multipart/form-data" : isJSON ? "application/json" : "unknown");
 
-    if (!imageFile) {
-      res.status(400).json({ error: "Profile picture is required" });
-      return;
-    }
+    if (contentType.includes("application/json")) {
+      const { firstName, lastName, email, bio, major, graduationYear, profilePicture } = req.body;
 
-    if (!firstName || !lastName || !email) {
-      res.status(400).json({
-        error: "First name, last name, and email are required",
-      });
-      return;
-    }
-
-    let imageURL: string | null = null;
-    if (imageFile) {
-      try {
-        console.log("Attempting to upload profile picture....");
-        const fileName = await uploadProfilePicture(imageFile);
-        imageURL = getPublicImageUrl(fileName);
-        console.log("Profile picture uploaded successfully:", imageURL);
-      } catch (error) {
-        if (error instanceof FileUploadError) {
-          res.status(500).json({
-            error: "Failed to upload profile picture",
-            details: error.message,
-          });
-        } else {
-          res.status(500).json({
-            error: "Failed to upload profile picture",
-            details: "An unknown error occurred",
-          });
-        }
+      if (!firstName || !lastName || !email) {
+        res.status(400).json({
+          error: "First name, last name, and email are required",
+        });
         return;
       }
+
+      console.log("Creating user in database...");
+      const { data, error } = await supabase
+        .from("users")
+        .insert([
+          {
+            firstName,
+            lastName,
+            email,
+            bio,
+            major,
+            graduationYear,
+            profilePicture,
+          },
+        ])
+        .select()
+        .single();
+
+      if (error) {
+        console.log("Error inserting into Supabase:", error);
+        res.status(500).json({ error: "Failed to create user" });
+        return;
+      }
+      console.log("User created successfully:", data);
+      res.status(201).json(data);
     }
+    else if (contentType.includes("multipart/form-data")) {
+      const { firstName, lastName, email, bio, major, graduationYear, profilePicture } =
+        req.body as CreateUserBody;
+      const imageFile = req.file as Express.Multer.File;
 
-    console.log("Creating user in database....");
-    const { data, error } = await supabase
-      .from("users")
-      .insert([
-        {
-          firstName,
-          lastName,
-          email,
-          bio,
-          major,
-          graduationYear,
-          profilePicture: imageURL,
-        },
-      ])
-      .select()
-      .single();
+      console.log("Request body:", req.body);
+      console.log("Image file received:", imageFile ? "Yes" : "No");
+      
+      if (!imageFile) {
+        res.status(400).json({ error: "Profile picture is required" });
+        return;
+      }
 
-    if (error) {
-      console.log("Error in createUser:", error);
-      res.status(500).json({ error: "Failed to create user" });
-      return;
+      if (!firstName || !lastName || !email) {
+        res.status(400).json({
+          error: "First name, last name, and email are required",
+        });
+        return;
+      }
+
+      let imageURL: string | null = null;
+      if (imageFile) {
+        try {
+          console.log("Attempting to upload profile picture....");
+          const fileName = await uploadProfilePicture(imageFile);
+          imageURL = getPublicImageUrl(fileName);
+          console.log("Profile picture uploaded successfully:", imageURL);
+        } catch (error) {
+          if (error instanceof FileUploadError) {
+            res.status(500).json({
+              error: "Failed to upload profile picture",
+              details: error.message,
+            });
+          } else {
+            res.status(500).json({
+              error: "Failed to upload profile picture",
+              details: "An unknown error occurred",
+            });
+          }
+          return;
+        }
+      }
+
+      console.log("Creating user in database....");
+      const { data, error } = await supabase
+        .from("users")
+        .insert([
+          {
+            firstName,
+            lastName,
+            email,
+            bio,
+            major,
+            graduationYear,
+            profilePicture: imageURL,
+          },
+        ])
+        .select()
+        .single();
+
+      if (error) {
+        console.log("Error in createUser:", error);
+        res.status(500).json({ error: "Failed to create user" });
+        return;
+      }
+
+      console.log("User created successfully:", data);
+      res.status(201).json(data);
     }
-
-    console.log("User created successfully:", data);
-    res.status(201).json(data);
   } catch (error) {
     console.log("Error in createUser:", error);
     res.status(500).json({
