@@ -37,7 +37,7 @@ const uploadProfilePicture = async (
     }
 
     console.log("Upload result:", data);
-    return fullPath;
+    return baseFileName;
   } catch (error) {
     console.log("Error in uploadProfilePicture:", error);
     if (error instanceof Error) {
