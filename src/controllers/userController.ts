@@ -205,7 +205,7 @@ export const getUserByID: RequestHandler<UserParams> = async (req, res) => {
       .from("users")
       .select("*")
       .eq("id", id)
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
     if (!data) {
