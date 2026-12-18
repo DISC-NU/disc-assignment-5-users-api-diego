@@ -4,7 +4,7 @@ import { supabase } from '../config/supabase';
 export const getPublicImageUrl = (imageName: string): string => {
   const { data } = supabase.storage
     .from("disc-user-profile-pictures")
-    .getPublicUrl(`product-images/${imageName}`);
+    .getPublicUrl(`profile-images/${imageName}`);
   return data.publicUrl;
 };
 
